@@ -500,5 +500,33 @@
       "vinnytsiappo",
       "vinnytsiarealll"
     ]
+  },
+  {
+    "t": "2026-11-06T16:43:42Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-07T04:07:03Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-07T19:14:47Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-07T23:58:44Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
   }
 ]
