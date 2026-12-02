@@ -151,7 +151,7 @@ fn alias(name: &str) -> &str {
 
 fn canonical(name: &str, known: &BTreeSet<String>) -> String {
     let name = alias(name.trim());
-    if CITY_PARTS.contains(&name) {
+    if CITY_PARTS.iter().any(|p| p.to_lowercase() == name.to_lowercase()) {
         return "Вінниця".into();
     }
     // Shouted or mixed case ("НЕМИРіВ") or a space for the hyphen ("Рахни Лісові"): the place
@@ -174,7 +174,8 @@ fn canonical(name: &str, known: &BTreeSet<String>) -> String {
         .filter(|k| key(k) == key(name) && rank(k) < rank(name))
         .min_by_key(|k| rank(k))
     {
-        return k.clone();
+        // Through the same checks: "центр" -> "Центр" is a part of the city.
+        return canonical(k, known);
     }
     // Accusative left over from regex parsing: Жмеринку -> Жмеринка, Вінницю -> Вінниця.
     for (acc, nom) in [('у', 'а'), ('ю', 'я')] {
@@ -482,5 +483,8 @@ mod tests {
         assert_eq!(canonical("Немирів", &known), "Немирів");
         assert_eq!(canonical("Рахни Лісові", &known), "Рахни-Лісові");
         assert_eq!(canonical("Рахни-Лісові", &known), "Рахни-Лісові");
+        let known: BTreeSet<String> = ["Центр", "центр", "тяжилів"].map(String::from).into();
+        assert_eq!(canonical("центр", &known), "Вінниця");
+        assert_eq!(canonical("тяжилів", &known), "Вінниця");
     }
 }
