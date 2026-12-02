@@ -27,11 +27,14 @@ const IMPACT_SHOWN: Duration = Duration::minutes(3);
 const TRACK_TTL: Duration = Duration::minutes(20);
 /// Dead reckoning past the last waypoint stops after this long.
 const MAX_EXTRAPOLATION: Duration = Duration::minutes(15);
-/// Nor farther past its waypoint than this: on the history (863 next posts) the next post put
+/// Nor farther past its waypoint than this (where no past drones came that way; else
+/// `past_reach`): on the history (863 next posts) the next post put
 /// the drone past the waypoint by at most 25 km in 9 of 10 cases, while 15 minutes of flight
 /// would take it some 80 km on. Without a post by then it was shot down or turned unseen.
 /// Position error at the next post 12.6 -> 12.2 km; ETAs unchanged.
 const MAX_PAST_WAYPOINT_KM: f64 = 25.0;
+/// How many past drones' worth of weight that common reach has against a place's own.
+const REACH_PULL: f64 = 5.0;
 /// A new waypoint joins a track when the implied speed and turn are plausible.
 const LINK_SPEED_KMH: std::ops::RangeInclusive<f64> = 150.0..=750.0;
 /// Nor a waypoint farther than this from the track's last one: posts name the next town.
@@ -409,6 +412,8 @@ pub struct RouteLeg {
     lon: f64,
     came: f64,
     left: f64,
+    /// How far on the next waypoint was, km.
+    on_km: f64,
 }
 
 static DISTRICTS: LazyLock<Regex> = LazyLock::new(|| {
@@ -1014,6 +1019,7 @@ impl Tracker {
                     lon: b.1,
                     came: bearing_ll(a.0, a.1, b.0, b.1),
                     left: bearing_ll(b.0, b.1, c.0, c.1),
+                    on_km: haversine_km(b.0, b.1, c.0, c.1),
                 });
             }
         }
@@ -1063,6 +1069,34 @@ impl Tracker {
     /// The course past drones left `at` on, having come in on about `course`: their mean, when
     /// there were enough of them. Drones of the same day never count, so the backtest is
     /// honest; live, today's earlier drones are left out too.
+    /// How far past `at` drones coming this way were seen: where 3 in 4 past drones' next posts
+    /// put them (L short of the next waypoint), pulled towards MAX_PAST_WAYPOINT_KM where few
+    /// came this way. On 863 next posts the dot's position error 12.2 -> 11.2 km against one
+    /// reach for all places, and how far past the waypoint dots get matches the drones (9 in
+    /// 10 within 25 km); the median (11.1 km) would stop most dots short of their drones.
+    fn past_reach(&self, at: &Place, course: f64, now: DateTime<Utc>) -> f64 {
+        let m = &self.model;
+        let today = now.with_timezone(&Local).date_naive();
+        let mut seen: Vec<f64> = self
+            .routes
+            .iter()
+            .filter(|l| {
+                l.day != today
+                    && angle_between(l.came, course) <= m.route_angle_deg
+                    && angle_between(l.came, l.left) <= MAX_TURN_DEG
+                    && haversine_km(l.lat, l.lon, at.lat, at.lon) <= m.route_radius_km
+            })
+            .map(|l| (l.on_km - m.lead_km).max(0.0))
+            .collect();
+        if seen.is_empty() {
+            return MAX_PAST_WAYPOINT_KM;
+        }
+        seen.sort_by(f64::total_cmp);
+        let n = seen.len() as f64;
+        let here = seen[((n - 1.0) * 0.75).round() as usize];
+        (n * here + REACH_PULL * MAX_PAST_WAYPOINT_KM) / (n + REACH_PULL)
+    }
+
     fn route_course(&self, at: &Place, course: f64, now: DateTime<Utc>) -> Option<f64> {
         let m = &self.model;
         if m.route_radius_km <= 0.0 {
@@ -1585,7 +1619,7 @@ impl Tracker {
                     // Past the waypoint: on along the way past drones went, as far as drones are
                     // ever seen past one.
                     let on = turn.unwrap_or(c);
-                    let past = (speed * (h - reach_h)).min(MAX_PAST_WAYPOINT_KM);
+                    let past = (speed * (h - reach_h)).min(self.past_reach(&head.place, c, now));
                     destination(head.place.lat, head.place.lon, on, past)
                 }
             }
@@ -2718,6 +2752,7 @@ mod tests {
             t.model.route_min,
         ) = (20.0, 30.0, 3);
         let leg = |day: u32, left: f64| RouteLeg {
+            on_km: 20.0,
             day: chrono::NaiveDate::from_ymd_opt(2026, 10, day).unwrap(),
             lat: 48.78,
             lon: 28.48,
@@ -3056,6 +3091,7 @@ mod tests {
         ) = (20.0, 30.0, 3);
         let town = t.gazetteer.place("Немирів").unwrap();
         let leg = |day: u32, came: f64| RouteLeg {
+            on_km: 20.0,
             day: chrono::NaiveDate::from_ymd_opt(2026, 10, day).unwrap(),
             lat: town.lat,
             lon: town.lon,
