@@ -81,7 +81,7 @@ pub fn backtest(
     let (mut all, mut firsts, mut missed) = (vec![], vec![], vec![]);
     for (ex, place) in &impacts {
         let Status::Threat(p) = t.status_for(place, *ex - Duration::seconds(1)) else {
-            missed.push(place.name.clone());
+            missed.push(format!("{} {}", ex.with_timezone(&Local).format("%m-%d %H:%M"), place.name));
             continue;
         };
         let err = (p.eta - *ex).num_seconds();
