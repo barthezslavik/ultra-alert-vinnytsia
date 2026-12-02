@@ -301,6 +301,8 @@ fn push_data() -> Result<()> {
 }
 
 pub fn run(install: bool) -> Result<()> {
+    // A line per start: a job that stops starting shows as a gap here (none from 11-08 to 12-02).
+    eprintln!("== daily {}", Local::now().format("%Y-%m-%d %H:%M"));
     let runtime = tokio::runtime::Runtime::new()?;
     // Anyone else's Mac: the maintainer's data and model come with the code.
     if !maintainer() {

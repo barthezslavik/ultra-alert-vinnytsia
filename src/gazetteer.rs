@@ -76,7 +76,10 @@ impl Stem {
 impl Gazetteer {
     pub fn from_json(json: &str) -> Self {
         let file: PlacesFile = serde_json::from_str(json).expect("places.json");
-        let mut spellings: HashMap<String, String> = file.alias;
+        // Sorted: when two spellings make one pattern, the first wins on every run (a HashMap
+        // let the hash order pick, and the backtest changed between runs).
+        let mut spellings: std::collections::BTreeMap<String, String> =
+            file.alias.into_iter().collect();
         for name in file.coords.keys() {
             spellings
                 .entry(name.clone())
@@ -307,6 +310,33 @@ mod tests {
 
     fn gz() -> Gazetteer {
         Gazetteer::from_json(include_str!("../data/places.json"))
+    }
+
+    /// Two spellings with one pattern but different places: only one of them can ever match.
+    #[test]
+    fn one_pattern_one_place() {
+        let file: PlacesFile = serde_json::from_str(include_str!("../data/places.json")).unwrap();
+        let mut by_pattern: std::collections::BTreeMap<String, (String, String)> = Default::default();
+        let mut clashes = Vec::new();
+        let names = file
+            .coords
+            .keys()
+            .filter(|n| !file.alias.contains_key(*n))
+            .map(|n| (n.clone(), n.clone()));
+        for (spelling, canonical) in file.alias.clone().into_iter().chain(names) {
+            if !matches!(file.coords.get(&canonical), Some(Some(_))) {
+                continue;
+            }
+            let Some(pattern) = stems(&spelling) else { continue };
+            let key = format!("{pattern:?}");
+            match by_pattern.get(&key) {
+                Some((s, c)) if *c != canonical => clashes.push(format!("{s}→{c} vs {spelling}→{canonical}")),
+                _ => {
+                    by_pattern.insert(key, (spelling, canonical));
+                }
+            }
+        }
+        assert!(clashes.is_empty(), "{clashes:#?}");
     }
 
     #[test]

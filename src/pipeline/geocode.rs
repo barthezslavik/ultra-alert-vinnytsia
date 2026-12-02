@@ -154,13 +154,25 @@ fn canonical(name: &str, known: &BTreeSet<String>) -> String {
     if CITY_PARTS.contains(&name) {
         return "Вінниця".into();
     }
-    // Shouted or mixed case ("НЕМИРіВ"): the place already known under its usual spelling.
-    let capitals = |s: &str| s.chars().filter(|c| c.is_uppercase()).count();
-    let lower = name.to_lowercase();
+    // Shouted or mixed case ("НЕМИРіВ") or a space for the hyphen ("Рахни Лісові"): the place
+    // already known under its usual spelling (title case, hyphenated).
+    let key = |s: &str| s.to_lowercase().replace('-', " ");
+    let rank = |s: &str| {
+        let mut start = true;
+        let off_case = s
+            .chars()
+            .filter(|c| {
+                let off = c.is_alphabetic() && c.is_uppercase() != start;
+                start = !c.is_alphabetic() && *c != '\'' && *c != 'ʼ';
+                off
+            })
+            .count();
+        (off_case, !s.contains('-'))
+    };
     if let Some(k) = known
         .iter()
-        .filter(|k| k.to_lowercase() == lower && capitals(k) < capitals(name))
-        .min_by_key(|k| capitals(k))
+        .filter(|k| key(k) == key(name) && rank(k) < rank(name))
+        .min_by_key(|k| rank(k))
     {
         return k.clone();
     }
@@ -455,4 +467,20 @@ pub async fn districts() -> Result<()> {
     }
     std::fs::write(DISTRICTS_FILE, serde_json::to_string_pretty(&out)?)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn odd_spellings_join_the_usual_one() {
+        let known: BTreeSet<String> = ["Немирів", "НЕМИРіВ", "Рахни-Лісові", "Рахни Лісові"]
+            .map(String::from)
+            .into();
+        assert_eq!(canonical("НЕМИРіВ", &known), "Немирів");
+        assert_eq!(canonical("Немирів", &known), "Немирів");
+        assert_eq!(canonical("Рахни Лісові", &known), "Рахни-Лісові");
+        assert_eq!(canonical("Рахни-Лісові", &known), "Рахни-Лісові");
+    }
 }
