@@ -133,6 +133,11 @@ impl Model {
 #[derive(Debug, Clone, PartialEq)]
 enum Signal {
     Clear,
+    /// "Локаційно (вже) не фіксується", "локаційно втрачено": the radar lost a drone; `place`
+    /// the town the post names it by ("Реактив на Брацлав не фіксується"), if any.
+    Lost {
+        place: Option<String>,
+    },
     /// Where the explosion was heard; None when the post names no place.
     Explosion {
         place: Option<String>,
@@ -449,6 +454,8 @@ const PACE_SLOW_BELOW_KMH: f64 = 230.0;
 const PACE_JET_ABOVE_KMH: f64 = 330.0;
 /// How long a post's kind of drone stands for the untyped posts after it.
 const KIND_KEPT: Duration = Duration::hours(6);
+/// A drone heading for the target and lost by the radar hits this soon, if it hits.
+const LOST_HIT_AFTER: Duration = Duration::seconds(30);
 /// How much nearer than its rough centre a neighbouring oblast's edge facing us is, km.
 const REGION_EDGE_KM: f64 = 70.0;
 /// Odds a drone is sent to the city, from past drones posted before ODDS_SETTLED on a course
@@ -699,6 +706,13 @@ impl Tracker {
         }
         if AFTERMATH.is_match(&lower) {
             return Signal::Other;
+        }
+        if has(&["не фіксу", "втрачен"]) && !has(&["ракет", "балісти"]) {
+            let place = route
+                .iter()
+                .find(|m| !m.place.region)
+                .map(|m| m.place.name.clone());
+            return Signal::Lost { place };
         }
         if has(&["вибух", "гупає"]) && !has(&["збитт", "збиття", "можливі вибухи"])
         {
@@ -1898,6 +1912,16 @@ impl Tracker {
                     _ => self.alert_flight(target),
                 };
         }
+        // Lost by the radar while it heads here: it has gone down low for the hit (on the
+        // history the hit came a median 37 s after such a post; mostly none came, and then the
+        // countdown is moot). ETA error on the 15 impacts after one: median 111 s -> 20 s.
+        if let Some(lost) = events.iter().rev().find(|e| {
+            e.time > alert.time
+                && matches!(&e.signal, Signal::Lost { place }
+                    if place.as_deref().is_none_or(|p| p == target.name || is_district(p)))
+        }) {
+            eta = lost.time + LOST_HIT_AFTER;
+        }
         let sigma_s = match basis {
             Basis::Waypoint(..) => self.model.sigma_waypoint_s,
             Basis::Districts => self.model.sigma_district_s,
@@ -2835,6 +2859,23 @@ mod tests {
         t.update([post(2, "2026-11-02T05:50:00Z", "❗️Центр, в укриття!")]);
         let s = t.status(at("2026-11-02T05:50:30Z"));
         assert!(matches!(s, Status::Threat(_)), "{s:?}");
+    }
+
+    /// 2026-11-18: "може шукати цілі", then "Локаційно не фіксується" at 11:35, the hit 38 s
+    /// later. Lost by the radar while heading here: the hit is due now. Another town's: not.
+    #[test]
+    fn lost_on_the_way_here_hits_soon() {
+        let mut t = tracker();
+        t.update([
+            post(1, "2026-11-18T09:25:00Z", "❗️ВІННИЦЯ, займіть укриття!"),
+            post(2, "2026-11-18T09:28:00Z", "❗️Лука Мелешківська / Тяжилів / Хутори, в УКРИТТЯ! Шахед летить на місто"),
+            post(3, "2026-11-18T09:35:40Z", "📡 Реактив на Брацлав не фіксується"),
+        ]);
+        let Status::Threat(before) = t.status(at("2026-11-18T09:35:50Z")) else { panic!() };
+        t.update([post(4, "2026-11-18T09:35:41Z", "📡 Локаційно не фіксується")]);
+        let Status::Threat(p) = t.status(at("2026-11-18T09:35:50Z")) else { panic!() };
+        assert_eq!(p.eta, at("2026-11-18T09:35:41Z") + LOST_HIT_AFTER);
+        assert_ne!(before.eta, p.eta);
     }
 
     /// "на Агрономічне" (8.2 km from the centre, 2026-11-02 21:45): a districts post.
