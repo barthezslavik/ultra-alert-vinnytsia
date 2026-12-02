@@ -27,6 +27,11 @@ const IMPACT_SHOWN: Duration = Duration::minutes(3);
 const TRACK_TTL: Duration = Duration::minutes(20);
 /// Dead reckoning past the last waypoint stops after this long.
 const MAX_EXTRAPOLATION: Duration = Duration::minutes(15);
+/// Nor farther past its waypoint than this: on the history (863 next posts) the next post put
+/// the drone past the waypoint by at most 25 km in 9 of 10 cases, while 15 minutes of flight
+/// would take it some 80 km on. Without a post by then it was shot down or turned unseen.
+/// Position error at the next post 12.6 -> 12.2 km; ETAs unchanged.
+const MAX_PAST_WAYPOINT_KM: f64 = 25.0;
 /// A new waypoint joins a track when the implied speed and turn are plausible.
 const LINK_SPEED_KMH: std::ops::RangeInclusive<f64> = 150.0..=750.0;
 /// Nor a waypoint farther than this from the track's last one: posts name the next town.
@@ -1577,9 +1582,11 @@ impl Tracker {
                     let left = haversine_km(s0.0, s0.1, head.place.lat, head.place.lon);
                     destination(s0.0, s0.1, to, left * h / reach_h)
                 } else {
-                    // Past the waypoint: on along the way past drones went.
+                    // Past the waypoint: on along the way past drones went, as far as drones are
+                    // ever seen past one.
                     let on = turn.unwrap_or(c);
-                    destination(head.place.lat, head.place.lon, on, speed * (h - reach_h))
+                    let past = (speed * (h - reach_h)).min(MAX_PAST_WAYPOINT_KM);
+                    destination(head.place.lat, head.place.lon, on, past)
                 }
             }
             _ => (head.place.lat, head.place.lon),
