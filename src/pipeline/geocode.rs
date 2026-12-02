@@ -75,7 +75,6 @@ const CITY_PARTS: &[&str] = &[
     "Аеропорт",
     "Поділля",
     "Вінницькі Хутори",
-    "Гуменне",
     "Сабарів",
     "Пирогово",
 ];
@@ -376,7 +375,7 @@ pub async fn update() -> Result<()> {
 /// Parts of Vinnytsia the operators name when a drone is about to cross the city: display
 /// name, the pattern that finds it in a post, and Nominatim queries, the first hit inside the
 /// city counting. Written with coordinates to data/districts.json.
-const DISTRICTS: [(&str, &str, &[&str]); 16] = [
+const DISTRICTS: [(&str, &str, &[&str]); 15] = [
     ("Тяжилів", "тяжил", &["Тяжилів, Вінниця"]),
     (
         "Лука-Мелешківська",
@@ -410,7 +409,6 @@ const DISTRICTS: [(&str, &str, &[&str]); 16] = [
         "аеропорт",
         &["Аеропорт Вінниця", "Міжнародний аеропорт Вінниця"],
     ),
-    ("Гуменне", "гуменн", &["Гуменне"]),
     ("Сабарів", "сабар", &["Сабарів, Вінниця"]),
     ("Центр", r"\bцентр\b", &["Соборна вулиця, Вінниця"]),
 ];

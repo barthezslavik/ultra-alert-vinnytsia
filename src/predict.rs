@@ -402,11 +402,19 @@ pub struct RouteLeg {
 }
 
 static DISTRICTS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"тяжил|\bлука\b|\bлук[уиі][\s-]+мелешк|хутор|гпз|старе місто|немирівськ\w* шосе|замост|вишеньк|київськ[аій]\b|чехова|поділл|масложир|аеропорт|гуменн|сабар|\bцентр\b").unwrap()
+    Regex::new(r"тяжил|\bлука\b|\bлук[уиі][\s-]+мелешк|хутор|гпз|старе місто|немирівськ\w* шосе|замост|вишеньк|київськ[аій]\b|чехова|поділл|масложир|аеропорт|сабар").unwrap()
 });
+/// A post sending drones only to places this near the centre is a districts post, at those
+/// places (Агрономічне 8.2 km, Зарванці 6.6, П'ятничани 2.0, Стрижавка 8.7). On 116 impacts:
+/// warned of one more (2026-11-01, "на Стрижавку"), ≤60 s 67 -> 70. Стрижавка is posted ~15
+/// times per hit on the city: false countdowns, chosen over a missed hit.
+const SUBURB_KM: f64 = 9.0;
+/// "центр": the city's, unless the post names another town ("на центр Ладижина").
+static CENTRE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bцентр\b").unwrap());
 /// A part of Vinnytsia ("Лука" is Лука-Мелешківська, not the village of Лука).
 pub fn is_district(name: &str) -> bool {
-    DISTRICTS.is_match(&name.to_lowercase())
+    let lower = name.to_lowercase();
+    DISTRICTS.is_match(&lower) || CENTRE.is_match(&lower)
 }
 
 /// Parts of the city with coordinates (`ultra-alert districts`), for where a districts post
@@ -711,7 +719,40 @@ impl Tracker {
                 role: Role::Ahead,
             });
         }
-        let district = DISTRICTS.is_match(&lower);
+        // "на центр Ладижина" (2026-11-02): that town's centre, not the city's districts.
+        let centre_elsewhere = CENTRE.is_match(&lower)
+            && !lower.contains("вінниц")
+            && route
+                .iter()
+                .any(|m| !m.place.region && m.place.name != self.city.name);
+        if centre_elsewhere && !DISTRICTS.is_match(&lower) {
+            route.retain(|m| m.place.name != self.city.name);
+        }
+        // "на Агрономічне", "на Зарванці": every town the post sends it to is a suburb, as
+        // near as the districts: the drone is at the city, not L short of the place.
+        let ahead: Vec<&Place> = route
+            .iter()
+            .filter(|m| m.role != Role::Behind && !m.place.region)
+            .map(|m| &m.place)
+            .collect();
+        let suburbs: Vec<(f64, f64)> = if !text.contains('▪')
+            && !ahead.is_empty()
+            && ahead.iter().all(|p| {
+                p.name != self.city.name && km(p, &self.city) <= SUBURB_KM
+            }) {
+            ahead.iter().map(|p| (p.lat, p.lon)).collect()
+        } else {
+            Vec::new()
+        };
+        if !suburbs.is_empty() {
+            route.push(Mention {
+                place: self.city.clone(),
+                role: Role::Ahead,
+            });
+        }
+        let district = DISTRICTS.is_match(&lower)
+            || (CENTRE.is_match(&lower) && !centre_elsewhere)
+            || !suburbs.is_empty();
         if district
             || has(&["шахед", "бпла", "🛵", "реактив", "дрон", "мопед", "геран"])
             || (has(&["укритт", "обережн"]) && !route.is_empty())
@@ -734,11 +775,12 @@ impl Tracker {
                 route.push(m);
                 slow_each.push(slow);
             }
-            let named: Vec<(f64, f64)> = DISTRICT_POINTS
+            let mut named: Vec<(f64, f64)> = DISTRICT_POINTS
                 .iter()
                 .filter(|(re, _, _)| re.is_match(&lower))
                 .map(|(_, lat, lon)| (*lat, *lon))
                 .collect();
+            named.extend(&suburbs);
             let district_at = (1..=SHORT_DISTRICT_LIST).contains(&named.len()).then(|| {
                 let n = named.len() as f64;
                 (
@@ -2783,6 +2825,41 @@ mod tests {
         assert_eq!(p.eta, at("2026-10-21T15:29:01Z") + seconds(flight));
     }
 
+    /// "на центр Ладижина" (2026-11-02 07:45, the hit was in Ладижин): not the city's centre.
+    #[test]
+    fn centre_of_another_town_is_not_the_city() {
+        let mut t = tracker();
+        t.update([post(1, "2026-11-02T05:45:00Z", "🛵 Реактивний Шахед на центр Ладижина")]);
+        let s = t.status(at("2026-11-02T05:45:30Z"));
+        assert!(!matches!(s, Status::Threat(_)), "{s:?}");
+        t.update([post(2, "2026-11-02T05:50:00Z", "❗️Центр, в укриття!")]);
+        let s = t.status(at("2026-11-02T05:50:30Z"));
+        assert!(matches!(s, Status::Threat(_)), "{s:?}");
+    }
+
+    /// "на Агрономічне" (8.2 km from the centre, 2026-11-02 21:45): a districts post.
+    #[test]
+    fn suburb_is_a_district() {
+        let mut t = tracker();
+        t.update([post(1, "2026-11-02T19:45:00Z", "🛵 1 Реактивний Шахед на Агрономічне")]);
+        let Status::Threat(p) = t.status(at("2026-11-02T19:45:30Z")) else {
+            panic!("expected a threat")
+        };
+        assert!(matches!(p.basis, Basis::Districts), "{:?}", p.basis);
+    }
+
+    /// Гуменне is 17 km out: a waypoint on the way to the city, not one of its districts.
+    #[test]
+    fn humenne_is_a_waypoint() {
+        let mut t = tracker();
+        t.update([post(1, "2026-11-02T05:45:00Z", "🛵 1 Реактивний Шахед на Гуменне")]);
+        let s = t.status(at("2026-11-02T05:45:30Z"));
+        eprintln!("{s:?}");
+        if let Status::Threat(p) = &s {
+            assert!(!matches!(p.basis, Basis::Districts), "{:?}", p.basis);
+        }
+    }
+
     #[test]
     fn city_alert_is_a_waypoint_at_the_city() {
         let mut t = tracker();
@@ -3136,8 +3213,8 @@ mod tests {
             "💥 😯☺️😁 Момент влучання Реактивного Шахеда по магазину «Епіцентр» у Вінниці 🤯\n\nВідео поширюють всеукраїнські ЗМІ.",
         )]);
         assert_eq!(t.status(at("2026-10-26T11:05:00Z")), Status::Quiet);
-        assert!(!DISTRICTS.is_match("шахед на епіцентр"));
-        assert!(DISTRICTS.is_match("центр в укриття"));
+        assert!(!is_district("шахед на епіцентр"));
+        assert!(is_district("центр в укриття"));
     }
 
     /// 2026-10-26 10:27: sent to the city while still in Odesa oblast: not minutes away.
