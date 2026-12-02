@@ -154,6 +154,16 @@ fn canonical(name: &str, known: &BTreeSet<String>) -> String {
     if CITY_PARTS.contains(&name) {
         return "Вінниця".into();
     }
+    // Shouted or mixed case ("НЕМИРіВ"): the place already known under its usual spelling.
+    let capitals = |s: &str| s.chars().filter(|c| c.is_uppercase()).count();
+    let lower = name.to_lowercase();
+    if let Some(k) = known
+        .iter()
+        .filter(|k| k.to_lowercase() == lower && capitals(k) < capitals(name))
+        .min_by_key(|k| capitals(k))
+    {
+        return k.clone();
+    }
     // Accusative left over from regex parsing: Жмеринку -> Жмеринка, Вінницю -> Вінниця.
     for (acc, nom) in [('у', 'а'), ('ю', 'я')] {
         if let Some(stem) = name.strip_suffix(acc) {

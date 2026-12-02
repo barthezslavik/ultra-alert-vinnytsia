@@ -1724,6 +1724,20 @@ impl Tracker {
             return None;
         }
         let e = self.estimate(&previous, &head.place, head.first);
+        // Flown on past the previous waypoint X on a guessed course: now that the post names
+        // where it went, it turned at X towards the new one, so what it flew past X lies on that
+        // way (no farther than L short of the new waypoint). Kept on the guessed course, the
+        // new leg turned back on itself 99 times in 552 on the history; from X, 16.
+        let x = &previous.head().place;
+        let beyond = haversine_km(x.lat, x.lon, e.lat, e.lon);
+        let past_x = previous.course().is_some_and(|c| {
+            beyond > 0.5 && (bearing_ll(x.lat, x.lon, e.lat, e.lon) - c).to_radians().cos() > 0.0
+        });
+        if past_x {
+            let room = (km(x, &head.place) - self.lead_km(head)).max(0.0);
+            let to = bearing_ll(x.lat, x.lon, head.place.lat, head.place.lon);
+            return Some(destination(x.lat, x.lon, to, beyond.min(room)));
+        }
         Some((e.lat, e.lon))
     }
 
