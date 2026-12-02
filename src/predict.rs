@@ -1718,23 +1718,28 @@ impl Tracker {
             ..track.clone()
         };
         let head = track.head();
-        // Without a course the previous leg says nothing about where it was, unless the head is a
-        // turn: then it was at the previous place.
-        if previous.course().is_none() && !head.turned {
+        let x = &previous.head().place;
+        // The course it was drawn on: its own, or for a first waypoint the way past drones came
+        // there. Without either the previous leg says nothing about where it was, unless the
+        // head is a turn: then it was at the previous place.
+        let course = previous
+            .course()
+            .or_else(|| self.approach_course(x, head.first));
+        if course.is_none() && !head.turned {
             return None;
         }
         let e = self.estimate(&previous, &head.place, head.first);
         // Flown on past the previous waypoint X on a guessed course: now that the post names
         // where it went, it turned at X towards the new one, so what it flew past X lies on that
-        // way (no farther than L short of the new waypoint). Kept on the guessed course, the
-        // new leg turned back on itself 99 times in 552 on the history; from X, 16.
-        let x = &previous.head().place;
+        // way (never past the new waypoint). Kept on the guessed course, the
+        // new leg turned back on itself 99 times in 552 on the history; from X, 16. At a
+        // first waypoint the dot jumped at the second post by a median 16 km, now 4.
         let beyond = haversine_km(x.lat, x.lon, e.lat, e.lon);
-        let past_x = previous.course().is_some_and(|c| {
+        let past_x = course.is_some_and(|c| {
             beyond > 0.5 && (bearing_ll(x.lat, x.lon, e.lat, e.lon) - c).to_radians().cos() > 0.0
         });
         if past_x {
-            let room = (km(x, &head.place) - self.lead_km(head)).max(0.0);
+            let room = km(x, &head.place);
             let to = bearing_ll(x.lat, x.lon, head.place.lat, head.place.lon);
             return Some(destination(x.lat, x.lon, to, beyond.min(room)));
         }
