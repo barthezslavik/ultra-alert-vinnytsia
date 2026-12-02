@@ -528,5 +528,571 @@
     "src": [
       "vinnytsiarealll"
     ]
+  },
+  {
+    "t": "2026-11-08T20:22:43Z",
+    "place": "Жмеринка",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-09T22:10:48Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-09T22:14:32Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-10T00:17:45Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-10T00:43:02Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-10T02:31:18Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-10T02:47:50Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-10T03:42:30Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-10T16:23:28Z",
+    "place": "Іллінці",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-10T22:13:21Z",
+    "place": "Бар",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-10T22:40:59Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-11T07:27:07Z",
+    "place": "Гайсин",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-11T17:55:15Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-12T19:46:29Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-12T21:29:52Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-12T21:48:25Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-12T22:07:13Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-12T22:46:27Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-13T13:08:47Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-13T19:49:25Z",
+    "place": "Немирів",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-13T20:55:25Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-14T16:58:17Z",
+    "place": "Бершадь",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-14T19:20:26Z",
+    "place": "Тульчин",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-15T06:45:31Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-16T04:23:43Z",
+    "place": "Гайсин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-17T02:11:05Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-17T02:59:55Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-17T05:29:29Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-17T07:40:51Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T07:58:00Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T10:13:31Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T12:32:29Z",
+    "place": "Турбів",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T14:17:31Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T15:05:00Z",
+    "place": "Бершадь",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T15:41:38Z",
+    "place": "Вапнярка",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T15:56:37Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T16:04:22Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T18:31:20Z",
+    "place": "Хмільник",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T21:41:50Z",
+    "place": "Гайсин",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-17T21:44:11Z",
+    "place": "Могилів-Подільський",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-18T09:36:18Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-18T23:53:57Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-20T00:41:29Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-20T18:18:34Z",
+    "place": "Гнівань",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-21T07:27:16Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-22T13:21:55Z",
+    "place": "Калинівка",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-22T20:56:53Z",
+    "place": "Ладижин",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-23T01:49:01Z",
+    "place": "Вороновиця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-24T03:25:20Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-24T05:15:53Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-24T08:29:07Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-24T08:33:48Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-25T03:22:07Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-25T19:34:14Z",
+    "place": "Калинівка",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-26T17:58:35Z",
+    "place": "Іллінці",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-27T18:35:35Z",
+    "place": "Липовець",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-27T21:21:28Z",
+    "place": "Брацлав",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-28T04:55:44Z",
+    "place": "Немирів",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-28T23:52:52Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T00:21:08Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T03:09:08Z",
+    "place": "Ямпіль",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T13:46:11Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T13:55:33Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T15:56:51Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-29T16:02:16Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T16:52:33Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-29T16:57:49Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-29T17:23:18Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-30T05:04:06Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-11-30T05:09:12Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-30T15:20:06Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-30T16:58:33Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-11-30T17:43:42Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-01T02:42:31Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-01T12:58:38Z",
+    "place": "Хмільник",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-01T17:29:19Z",
+    "place": "Жмеринка",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-01T19:51:14Z",
+    "place": "Бар",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-02T03:18:12Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
   }
 ]
