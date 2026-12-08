@@ -26,6 +26,7 @@ pub fn load(ch: &Channel, since: &str) -> Result<Vec<Post>> {
             id: v["id"].as_u64().context("id")?,
             time: DateTime::parse_from_rfc3339(date)?.with_timezone(&Utc),
             text: v["text"].as_str().unwrap_or_default().to_owned(),
+            reply_to: v["reply_to"].as_u64(),
         });
     }
     Ok(posts)
@@ -34,8 +35,7 @@ pub fn load(ch: &Channel, since: &str) -> Result<Vec<Post>> {
 fn save(ch: &Channel, posts: &BTreeMap<u64, Post>) -> Result<()> {
     let mut out = String::new();
     for p in posts.values() {
-        out += &serde_json::json!({ "id": p.id, "date": p.time.to_rfc3339(), "text": p.text })
-            .to_string();
+        out += &telegram::to_json(p).to_string();
         out.push('\n');
     }
     std::fs::write(ch.history, out).with_context(|| format!("write {}", ch.history))

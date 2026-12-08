@@ -11,6 +11,9 @@ pub struct Post {
     pub id: u64,
     pub time: DateTime<Utc>,
     pub text: String,
+    /// The post of the same channel this one replies to (quotes): the operator answers a
+    /// drone's post to say where that drone went on.
+    pub reply_to: Option<u64>,
 }
 
 static POST_ID: LazyLock<Regex> =
@@ -19,6 +22,9 @@ static TIME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"<time datetime="([
 /// The post's own text, not the quote of the post it replies to (`js-message_reply_text`).
 static TEXT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?s)tgme_widget_message_text js-message_text[^>]*>(.*?)</div>"#).unwrap()
+});
+static REPLY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"tgme_widget_message_reply[^"]*" href="https://t\.me/[^/"]+/(\d+)""#).unwrap()
 });
 static BR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<br\s*/?>").unwrap());
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap());
@@ -68,14 +74,25 @@ pub fn parse(html: &str, channel: &str) -> Vec<Post> {
                         .to_owned()
                 })
                 .unwrap_or_default();
+            let reply_to = REPLY.captures(block).and_then(|c| c[1].parse().ok());
             Some(Post {
                 channel: channel.to_owned(),
                 id,
                 time,
                 text,
+                reply_to,
             })
         })
         .collect()
+}
+
+/// A post as a JSON line: `{"date", "id", "text"}`, and `"reply_to"` for a reply.
+pub fn to_json(p: &Post) -> serde_json::Value {
+    let mut v = serde_json::json!({ "date": p.time.to_rfc3339(), "id": p.id, "text": p.text });
+    if let Some(r) = p.reply_to {
+        v["reply_to"] = r.into();
+    }
+    v
 }
 
 fn unescape(s: &str) -> String {
@@ -106,6 +123,18 @@ fn unescape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reply_names_the_post_it_quotes() {
+        let html = r#"<div class="tgme_widget_message_wrap js-widget_message_wrap"><div class="tgme_widget_message" data-post="vinnytsiappo/5488">
+            <a class="tgme_widget_message_reply user-color-default" href="https://t.me/vinnytsiappo/5487"><div class="tgme_widget_message_text js-message_reply_text" dir="auto">🛵 1 Реактивний Шахед на Іллінці</div></a>
+            <div class="tgme_widget_message_text js-message_text" dir="auto">🛵 Тепер на Липовець</div>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-08T10:00:00+00:00" class="time">12:00</time></a></div></div>"#;
+        let p = &parse(html, "vinnytsiappo")[0];
+        assert_eq!(p.reply_to, Some(5487));
+        assert_eq!(p.text, "🛵 Тепер на Липовець");
+        assert_eq!(parse(html.replace("tgme_widget_message_reply", "x").as_str(), "vinnytsiappo")[0].reply_to, None);
+    }
 
     #[test]
     fn parses_preview_block() {

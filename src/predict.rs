@@ -183,6 +183,9 @@ struct Event {
     time: DateTime<Utc>,
     signal: Signal,
     channel: String,
+    /// The post it came from, and the post of the same channel that one replies to.
+    post: u64,
+    reply_to: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -285,6 +288,8 @@ struct Track {
     last_seen: DateTime<Utc>,
     /// Every place its posts said it heads for ("на Вороновицю курсом на Вінницю").
     targets: Vec<String>,
+    /// The posts about this drone, (channel, id): a reply to one of them is about it too.
+    posts: Vec<(String, u64)>,
 }
 
 impl Track {
@@ -657,6 +662,8 @@ impl Tracker {
                 time: at,
                 signal: Signal::Clear,
                 channel: "dismissed".into(),
+                post: 0,
+                reply_to: None,
             });
         }
         events.sort_by_key(|e| e.time);
@@ -692,6 +699,8 @@ impl Tracker {
                 time,
                 signal: self.signal(text),
                 channel: post.channel.clone(),
+                post: post.id,
+                reply_to: post.reply_to,
             })
             .collect()
     }
@@ -1431,8 +1440,16 @@ impl Tracker {
                 None => (slow, slow_each),
             };
             let delay_s = self.delay_s(&e.channel);
+            // A reply to a post about a drone is about that drone ("на Іллінці", replied to
+            // with "на Липовець"), whatever its pace and course make likely.
+            let replied = e
+                .reply_to
+                .filter(|_| !*fresh)
+                .and_then(|r| tracks.iter().position(|t| t.posts.contains(&(e.channel.clone(), r))));
+            let own_post = (e.channel.clone(), e.post);
             if *district {
-                self.observe_district(&mut tracks, *district_at, *slow, e.time, delay_s);
+                let i = self.observe_district(&mut tracks, *district_at, *slow, e.time, delay_s, replied);
+                tracks[i].posts.push(own_post);
                 continue;
             }
             let origin = route
@@ -1494,6 +1511,7 @@ impl Tracker {
                 heads.sort_by(|a, b| fit(&a.0, a.1).total_cmp(&fit(&b.0, b.1)));
             }
             let mut taken = Vec::new();
+            let replied = replied.filter(|_| heads.len() == 1);
             for (p, slow) in heads {
                 taken.push(observe(
                     &mut tracks,
@@ -1509,7 +1527,10 @@ impl Tracker {
                     self.model.city_turns,
                     &taken,
                     &turn,
+                    replied,
                 ));
+                let i = *taken.last().unwrap();
+                tracks[i].posts.push(own_post.clone());
             }
         }
         tracks
@@ -2057,7 +2078,8 @@ impl Tracker {
         slow: bool,
         time: DateTime<Utc>,
         delay_s: f64,
-    ) {
+        replied: Option<usize>,
+    ) -> usize {
         // Still the city by name: it is the target the drone was announced for.
         let mut place = self.city.clone();
         if let Some((lat, lon)) = at {
@@ -2072,7 +2094,7 @@ impl Tracker {
             delay_s,
             turned: self.model.district_turns && !tracks.iter().any(|t| t.head().district),
         };
-        let i = nearest_track(tracks, &self.city);
+        let i = replied.or_else(|| nearest_track(tracks, &self.city));
         match i.map(|i| &mut tracks[i]) {
             Some(t) if t.head().district => t.last_seen = time,
             Some(t) => {
@@ -2085,8 +2107,10 @@ impl Tracker {
                 origin_at: None,
                 last_seen: time,
                 targets: vec![self.city.name.clone()],
+                posts: Vec::new(),
             }),
         }
+        i.unwrap_or(tracks.len() - 1)
     }
 }
 
@@ -2127,6 +2151,7 @@ fn observe(
     city_turns: bool,
     taken: &[usize],
     turn: &dyn Fn(&Track, &Place) -> f64,
+    replied: Option<usize>,
 ) -> usize {
     let add_targets = |t: &mut Track| {
         for name in targets {
@@ -2172,7 +2197,9 @@ fn observe(
     }
     // The drone posted last that could be it: picking the nearest instead made the backtest
     // worse within 20 s (12 hits to 10).
-    let plausible = latest(&|t| !fresh && links(t, p, time, slow, turn));
+    let plausible = replied
+        .filter(|i| !taken.contains(i))
+        .or_else(|| latest(&|t| !fresh && links(t, p, time, slow, turn)));
     // "на Вінницю" names where a drone turns, so it joins the drone posted last even when it could
     // not be L short of the city by now (14.10: "на Іллінці / Оратів", two minutes later "на
     // ВІННИЦЮ", hit eight minutes after that): that drone is still far out. Of several, the one
@@ -2241,6 +2268,7 @@ fn observe(
                 origin_at,
                 last_seen: time,
                 targets: targets.to_vec(),
+                posts: Vec::new(),
             });
             tracks.len() - 1
         }
@@ -2517,6 +2545,7 @@ mod tests {
                 .unwrap()
                 .with_timezone(&Utc),
             text: text.into(),
+            reply_to: None,
         }
     }
 
@@ -2918,6 +2947,26 @@ mod tests {
         let Status::Threat(p) = t.status(at("2026-11-18T09:35:50Z")) else { panic!() };
         assert_eq!(p.eta, at("2026-11-18T09:35:41Z") + LOST_HIT_AFTER);
         assert_ne!(before.eta, p.eta);
+    }
+
+    /// A reply is about the drone of the post it quotes: two drones out, "на Тиврів" quoting
+    /// the one at Немирів joins it, not the one nearer by pace and course.
+    #[test]
+    fn reply_joins_the_drone_it_quotes() {
+        let mut t = tracker();
+        let reply = |id, time: &str, text: &str, to| Post {
+            reply_to: Some(to),
+            ..post(id, time, text)
+        };
+        t.update([
+            post(1, "2026-11-13T19:36:00Z", "🛵 1 Реактивний Шахед на Немирів"),
+            post(2, "2026-11-13T19:37:00Z", "🛵 +1 новий Реактивний Шахед на Брацлав"),
+            reply(3, "2026-11-13T19:40:00Z", "🛵 1 Реактивний Шахед на Тиврів", 1),
+        ]);
+        let drones = t.drones(at("2026-11-13T19:40:30Z"));
+        let tyvriv = drones.iter().find(|d| d.heading_to == "Тиврів").expect("Тиврів");
+        let names: Vec<&str> = tyvriv.path.iter().map(|p| p.0.as_str()).collect();
+        assert_eq!(names, ["Немирів", "Тиврів"], "{names:?}");
     }
 
     /// "на Агрономічне" (8.2 km from the centre, 2026-11-02 21:45): a districts post.
@@ -3436,6 +3485,7 @@ mod course_warning {
                     .unwrap()
                     .with_timezone(&Utc),
                 text: v["text"].as_str().unwrap().to_owned(),
+                reply_to: v["reply_to"].as_u64(),
             })
             .collect();
         let gz = Gazetteer::from_json(include_str!("../data/places.json"));

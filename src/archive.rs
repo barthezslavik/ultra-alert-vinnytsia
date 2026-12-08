@@ -47,9 +47,18 @@ impl Archive {
         }
         let mut added = 0;
         for p in parse(&text, &self.channel) {
-            if let std::collections::btree_map::Entry::Vacant(e) = self.posts.entry(p.id) {
-                e.insert(p);
-                added += 1;
+            match self.posts.entry(p.id) {
+                std::collections::btree_map::Entry::Vacant(e) => {
+                    e.insert(p);
+                    added += 1;
+                }
+                // Stored before posts kept what they reply to.
+                std::collections::btree_map::Entry::Occupied(mut e) => {
+                    if e.get().reply_to.is_none() && p.reply_to.is_some() {
+                        e.get_mut().reply_to = p.reply_to;
+                        added += 1;
+                    }
+                }
             }
         }
         added
@@ -63,7 +72,13 @@ impl Archive {
     pub fn add(&mut self, posts: impl IntoIterator<Item = Post>) -> bool {
         let mut changed = false;
         for p in posts.into_iter().filter(|p| p.channel == self.channel) {
-            if self.posts.get(&p.id).map(|q| &q.text) != Some(&p.text) {
+            // What it replies to is kept when an older copy of the post leaves it out.
+            let kept = self.posts.get(&p.id).and_then(|q| q.reply_to);
+            let p = Post {
+                reply_to: p.reply_to.or(kept),
+                ..p
+            };
+            if self.posts.get(&p.id) != Some(&p) {
                 changed = true;
                 self.posts.insert(p.id, p);
             }
@@ -74,7 +89,7 @@ impl Archive {
     pub fn save(&self) -> std::io::Result<()> {
         let mut gz = GzEncoder::new(Vec::new(), Compression::default());
         for p in self.posts.values() {
-            let line = serde_json::json!({ "date": p.time.to_rfc3339(), "id": p.id, "text": p.text });
+            let line = crate::telegram::to_json(p);
             writeln!(gz, "{line}")?;
         }
         std::fs::write(&self.path, gz.finish()?)
@@ -145,6 +160,7 @@ pub fn parse(jsonl: &str, channel: &str) -> Vec<Post> {
                     .ok()?
                     .with_timezone(&Utc),
                 text: v["text"].as_str()?.to_owned(),
+                reply_to: v["reply_to"].as_u64(),
             })
         })
         .collect()
@@ -163,6 +179,7 @@ mod tests {
             id,
             time: DateTime::parse_from_rfc3339("2026-10-26T08:02:05Z").unwrap().with_timezone(&Utc),
             text: text.into(),
+            reply_to: None,
         };
         assert!(a.add([post(1, "🛵 на Тиврів"), post(2, "ВІННИЦЯ, займіть укриття")]));
         assert!(!a.add([post(1, "🛵 на Тиврів")]));

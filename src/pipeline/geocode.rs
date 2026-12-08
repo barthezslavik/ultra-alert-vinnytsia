@@ -176,8 +176,9 @@ fn canonical(name: &str, known: &BTreeSet<String>) -> String {
         // Through the same checks: "центр" -> "Центр" is a part of the city.
         return canonical(k, known);
     }
-    // Accusative left over from regex parsing: Жмеринку -> Жмеринка, Вінницю -> Вінниця.
-    for (acc, nom) in [('у', 'а'), ('ю', 'я')] {
+    // Accusative or genitive left over from regex parsing: Жмеринку -> Жмеринка, Вінницю,
+    // Вінниці -> Вінниця.
+    for (acc, nom) in [('у', 'а'), ('ю', 'я'), ('і', 'я')] {
         if let Some(stem) = name.strip_suffix(acc) {
             let nominative = format!("{stem}{nom}");
             if known.contains(&nominative) {
@@ -484,5 +485,7 @@ mod tests {
         let known: BTreeSet<String> = ["Центр", "центр", "тяжилів"].map(String::from).into();
         assert_eq!(canonical("центр", &known), "Вінниця");
         assert_eq!(canonical("тяжилів", &known), "Вінниця");
+        let known: BTreeSet<String> = ["Вінниця", "Вінниці"].map(String::from).into();
+        assert_eq!(canonical("Вінниці", &known), "Вінниця");
     }
 }

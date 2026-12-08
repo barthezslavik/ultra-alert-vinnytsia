@@ -76,12 +76,16 @@ pub fn cli(command: &str, args: &[String]) -> Result<()> {
     let flag = |name: &str| args.iter().any(|a| a == name);
     match command {
         "scrape" => {
+            // `--only <channel>`: just that one.
+            let only = args
+                .iter()
+                .position(|a| a == "--only")
+                .and_then(|i| args.get(i + 1));
             let runtime = tokio::runtime::Runtime::new()?;
-            for ch in &CHANNELS {
-                runtime.block_on(history::update(ch, !flag("--full")))?;
-            }
-            for ch in &REGIONAL {
-                runtime.block_on(history::update(ch, !flag("--full")))?;
+            for ch in CHANNELS.iter().chain(&REGIONAL) {
+                if only.is_none_or(|o| o == ch.name) {
+                    runtime.block_on(history::update(ch, !flag("--full")))?;
+                }
             }
         }
         "label" => {

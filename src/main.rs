@@ -188,6 +188,7 @@ impl Replay {
                     id: n * 1_000_000 + id,
                     time: time + *shift,
                     text: text.into_owned(),
+                    reply_to: v["reply_to"].as_u64().map(|r| n * 1_000_000 + r),
                 });
             }
         }
