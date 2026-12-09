@@ -1074,5 +1074,43 @@
       "vinnytsiappo",
       "vinnytsiarealll"
     ]
+  },
+  {
+    "t": "2026-12-08T09:46:59Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-08T10:00:45Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-08T16:11:56Z",
+    "place": "Бершадь",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-09T04:56:22Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-09T06:37:22Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
   }
 ]
