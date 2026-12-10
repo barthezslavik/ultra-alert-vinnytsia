@@ -67,8 +67,11 @@ struct Stem {
 impl Stem {
     fn matches(&self, word: &str) -> bool {
         self.bases.iter().any(|b| {
-            word.strip_prefix(b.as_str())
-                .is_some_and(|rest| rest.chars().count() <= 3)
+            // No case ending starts with к or ц: "Могилівку", "Могилівці" are Могилівка, not
+            // Могилів (2026-12-09: "на / повз Могилівку / Гнівань" put on Могилів-Подільський).
+            word.strip_prefix(b.as_str()).is_some_and(|rest| {
+                rest.chars().count() <= 3 && !rest.starts_with(['к', 'ц'])
+            })
         })
     }
 }
@@ -372,6 +375,11 @@ mod tests {
         assert!(names("📡 Чисто на Вінниччині").is_empty());
         assert_eq!(names("Реактивний Шахед на Немирів"), ["Немирів"]);
         assert_eq!(names("з Немирова"), ["Немирів"]);
+        assert_eq!(
+            names("🛵 1 Реактивний Шахед на / повз Могилівку / Гнівань"),
+            ["Могилівка", "Гнівань"]
+        );
+        assert_eq!(names("на Могилів"), ["Могилів-Подільський"]);
     }
 
     #[test]
