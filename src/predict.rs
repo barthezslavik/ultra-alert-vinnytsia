@@ -381,14 +381,16 @@ pub struct Passage {
     lon: f64,
     /// The course it came in on; None at its first place.
     came: Option<f64>,
-    /// Whether it was sent to the city after.
-    to_city: bool,
+    /// Whether it ended in an explosion in the city.
+    hit: bool,
 }
 
-/// Every place past drones were posted at, with whether they went on to the city.
-pub fn passages(tracks: &[PastTrack]) -> Vec<Passage> {
+/// Every place past drones were posted at, with whether the drone ended in an explosion in the
+/// city (`hit_city`, one per track).
+pub fn passages(tracks: &[PastTrack], hit_city: &[bool]) -> Vec<Passage> {
     let mut out = Vec::new();
-    for t in tracks {
+    for (i, t) in tracks.iter().enumerate() {
+        let hit = hit_city.get(i).copied().unwrap_or(false);
         let first = t.path.len() - t.times.len();
         for (k, time) in (first..t.path.len()).zip(&t.times) {
             let (name, lat, lon) = &t.path[k];
@@ -402,7 +404,7 @@ pub fn passages(tracks: &[PastTrack]) -> Vec<Passage> {
                 came: k
                     .checked_sub(1)
                     .map(|j| bearing_ll(t.path[j].1, t.path[j].2, *lat, *lon)),
-                to_city: t.path[k + 1..].iter().any(|p| p.0 == CITY),
+                hit,
             });
         }
     }
@@ -473,7 +475,7 @@ const KIND_KEPT: Duration = Duration::hours(6);
 const LOST_HIT_AFTER: Duration = Duration::seconds(30);
 /// How much nearer than its rough centre a neighbouring oblast's edge facing us is, km.
 const REGION_EDGE_KM: f64 = 70.0;
-/// Odds a drone is sent to the city, from past drones posted before ODDS_SETTLED on a course
+/// Odds a drone hits the city, from past drones posted before ODDS_SETTLED on a course
 /// within ODDS_ANGLE_DEG of its own: the share of those at its place (within ODDS_PLACE_KM),
 /// pulled towards the share of those around (within ODDS_RADIUS_KM) as if ODDS_PLACE_PULL more
 /// were like them, which is pulled towards the share of all as if ODDS_PRIOR more were.
@@ -1268,7 +1270,7 @@ impl Tracker {
         self.passages = passages;
     }
 
-    /// Odds that one of the drones now over the oblast is sent to the city, from the past
+    /// Odds that one of the drones now over the oblast hits the city, from the past
     /// drones that were where each is at `now`, on its course: (odds, fewest past drones it
     /// rests on).
     /// For drones posted only by area, from the places the last post named.
@@ -1322,7 +1324,7 @@ impl Tracker {
         Some((1.0 - none, fewest))
     }
 
-    /// The odds a drone at (lat, lon), on `course` when it is known, is sent to the city, from
+    /// The odds a drone at (lat, lon), on `course` when it is known, hits the city, from
     /// the past drones posted there and around it (see ODDS_RADIUS_KM); and how many there
     /// were around. Not today's last hours: their drones may still turn for the city.
     fn odds_at(&self, lat: f64, lon: f64, course: Option<f64>, now: DateTime<Utc>) -> Option<(f64, usize)> {
@@ -1331,7 +1333,7 @@ impl Tracker {
         if settled.is_empty() {
             return None;
         }
-        let share = |ps: &[&Passage]| ps.iter().filter(|p| p.to_city).count() as f64;
+        let share = |ps: &[&Passage]| ps.iter().filter(|p| p.hit).count() as f64;
         let all = share(&settled) / settled.len() as f64;
         let around: Vec<&Passage> = settled
             .into_iter()

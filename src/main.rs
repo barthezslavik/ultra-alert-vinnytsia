@@ -26,7 +26,7 @@ const POLL: Duration = Duration::from_secs(5);
 const HISTORY_SETTLE: Duration = Duration::from_secs(3);
 const REFRESH: Duration = Duration::from_millis(250);
 const STALE: Duration = Duration::from_secs(30);
-/// Below these odds of a drone being sent here the menu bar shows the odds, from them on its
+/// Below these odds of a drone hitting the city the menu bar shows the odds, from them on its
 /// distance; a drone sent here shows the countdown.
 const KM_FROM_ODDS: f64 = 0.3;
 /// Posts older than this are history, not worth a lookup.
@@ -222,7 +222,13 @@ fn past(
     t.set_routes(routes.clone());
     let tracks = t.past_tracks();
     let drones = t.all_past_tracks();
-    let passages = predict::passages(&drones);
+    let hits = drone_hits(&drones, &t.explosions(), &gazetteer);
+    // A drone that hit the city went there, posted so or not.
+    let hit_city: Vec<bool> = hits
+        .iter()
+        .map(|h| h.as_ref().is_some_and(|(_, place)| place == gazetteer::CITY))
+        .collect();
+    let passages = predict::passages(&drones, &hit_city);
     eprintln!(
         "history: {} posts, {} drones, {} turns",
         posts.len(),
@@ -231,7 +237,7 @@ fn past(
     );
     let past = web::Past {
         tracks: serde_json::to_string(&tracks).unwrap_or_default(),
-        drones: drone_list(&drones, &t.explosions(), &gazetteer).to_string(),
+        drones: drone_list(&drones, &hits).to_string(),
         replay: {
             let routes = routes.clone();
             let passages = passages.clone();
@@ -269,13 +275,12 @@ const HIT_KM: f64 = 15.0;
 /// An explosion post this close to one on the built-in list at the same place is that one.
 const SAME_IMPACT: chrono::TimeDelta = chrono::TimeDelta::minutes(4);
 
-/// Every drone in the channel history for the map's list, newest last: its path, when it
-/// was announced first and last, and the explosion it ended in, if any.
-fn drone_list(
+/// The explosion each drone in the channel history ended in, if any: (when, where).
+fn drone_hits(
     tracks: &[predict::PastTrack],
     explosions: &[(DateTime<Utc>, String)],
     gazetteer: &gazetteer::Gazetteer,
-) -> serde_json::Value {
+) -> Vec<Option<(DateTime<Utc>, String)>> {
     let mut impacts: Vec<(DateTime<Utc>, String)> =
         serde_json::from_str::<Vec<serde_json::Value>>(include_str!("../data/impacts.json"))
             .unwrap_or_default()
@@ -323,12 +328,23 @@ fn drone_list(
             taken[j] = true;
         }
     }
+    hit_of
+        .into_iter()
+        .map(|j| j.map(|j| impacts[j].clone()))
+        .collect()
+}
+
+/// Every drone in the channel history for the map's list, newest last: its path, when it
+/// was announced first and last, and the explosion it ended in, if any.
+fn drone_list(
+    tracks: &[predict::PastTrack],
+    hits: &[Option<(DateTime<Utc>, String)>],
+) -> serde_json::Value {
     tracks
         .iter()
-        .enumerate()
-        .map(|(i, t)| {
+        .zip(hits)
+        .map(|(t, hit)| {
             let last = t.times.last().copied().unwrap_or(t.start);
-            let hit = hit_of[i].map(|j| &impacts[j]);
             // Districts after "на Вінницю" are the city again by name.
             let mut path: Vec<&String> = t.path.iter().map(|p| &p.0).collect();
             path.dedup();
@@ -338,7 +354,7 @@ fn drone_list(
                 "slow": t.slow,
                 "path": path,
                 "line": t.line,
-                "hit": hit.map(|(at, place)| serde_json::json!({ "t": at.to_rfc3339(), "place": place })),
+                "hit": hit.as_ref().map(|(at, place)| serde_json::json!({ "t": at.to_rfc3339(), "place": place })),
             })
         })
         .collect()
@@ -481,7 +497,7 @@ fn if_city(tracker: &Tracker, now: DateTime<Utc>) -> String {
     };
     // How likely, from the past drones that were where these are.
     let odds = tracker.city_odds(now).map_or_else(String::new, |(p, n)| {
-        format!(" · ймовірність {:.0}% (з {n} схожих)", p * 100.0)
+        format!(" · ймовірність прильоту {:.0}% (з {n} схожих)", p * 100.0)
     });
     match tracker.if_heading(now) {
         Some((eta, from, km)) => {
@@ -641,7 +657,7 @@ fn snapshot(tracker: &Tracker, now: DateTime<Utc>, rate: f64, from_label: &str, 
         },
         "title": v.title,
         "status": v.status,
-        // Odds a drone over the oblast is sent here; with the "if it were" line under them.
+        // Odds a drone over the oblast hits here; with the "if it were" line under them.
         "odds": tracker.city_odds(now).map(|(p, n)| serde_json::json!({ "p": p, "n": n })),
         "if_city": if_city(tracker, now),
         "eta": v.eta,
