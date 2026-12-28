@@ -1345,5 +1345,55 @@
     "src": [
       "vinnytsiarealll"
     ]
+  },
+  {
+    "t": "2026-12-27T11:48:13Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-12-27T12:00:21Z",
+    "place": "Козятин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-12-27T17:49:42Z",
+    "place": "Тростянець",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-27T21:23:51Z",
+    "place": "Хмільник",
+    "src": [
+      "vinnytsiarealll"
+    ]
+  },
+  {
+    "t": "2026-12-27T23:33:55Z",
+    "place": "Гайсин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-12-28T00:20:04Z",
+    "place": "Гайсин",
+    "src": [
+      "vinnytsiappo"
+    ]
+  },
+  {
+    "t": "2026-12-28T04:35:14Z",
+    "place": "Вінниця",
+    "src": [
+      "vinnytsiappo",
+      "vinnytsiarealll"
+    ]
   }
 ]
