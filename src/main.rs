@@ -229,7 +229,7 @@ fn past(
     );
     let past = web::Past {
         tracks: serde_json::to_string(&tracks).unwrap_or_default(),
-        drones: drone_list(&drones, &gazetteer).to_string(),
+        drones: drone_list(&drones, &t.explosions(), &gazetteer).to_string(),
         replay: {
             let routes = routes.clone();
             let passages = passages.clone();
@@ -264,11 +264,17 @@ fn history_posts(jsonl: &str) -> Vec<Post> {
 /// announcement and this close to where it was announced.
 const HIT_AFTER: chrono::TimeDelta = chrono::TimeDelta::minutes(15);
 const HIT_KM: f64 = 15.0;
+/// An explosion post this close to one on the built-in list at the same place is that one.
+const SAME_IMPACT: chrono::TimeDelta = chrono::TimeDelta::minutes(4);
 
 /// Every drone in the channel history for the map's list, newest last: its path, when it
 /// was announced first and last, and the explosion it ended in, if any.
-fn drone_list(tracks: &[predict::PastTrack], gazetteer: &gazetteer::Gazetteer) -> serde_json::Value {
-    let impacts: Vec<(DateTime<Utc>, String)> =
+fn drone_list(
+    tracks: &[predict::PastTrack],
+    explosions: &[(DateTime<Utc>, String)],
+    gazetteer: &gazetteer::Gazetteer,
+) -> serde_json::Value {
+    let mut impacts: Vec<(DateTime<Utc>, String)> =
         serde_json::from_str::<Vec<serde_json::Value>>(include_str!("../data/impacts.json"))
             .unwrap_or_default()
             .iter()
@@ -277,6 +283,17 @@ fn drone_list(tracks: &[predict::PastTrack], gazetteer: &gazetteer::Gazetteer) -
                 Some((t.with_timezone(&Utc), i["place"].as_str()?.to_owned()))
             })
             .collect();
+    // The built-in list ends with the build; the channel's own explosion posts since then (and
+    // any it lacks) count too, unless one at that place is already there (2026-12-28: five
+    // explosions in the city that evening, none on the list).
+    for (at, place) in explosions {
+        if !impacts
+            .iter()
+            .any(|(t, p)| p == place && (*t - *at).abs() <= SAME_IMPACT)
+        {
+            impacts.push((*at, place.clone()));
+        }
+    }
     // Each impact goes to one drone and each drone gets one at most: the pairs that fit best
     // (nearest the drone's last place, soonest after its last post) first (2026-10-22: three
     // hits on the city at 16:25, 16:29 and 16:34 were all credited 16:25).

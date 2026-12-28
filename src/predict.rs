@@ -1128,6 +1128,30 @@ impl Tracker {
         (n >= m.route_min.max(1)).then(|| f64::atan2(s, c).to_degrees().rem_euclid(360.0))
     }
 
+    /// Every explosion the posts given report at a town, in time order: (when posted, town). One
+    /// with no place is the channel's own city; "на Вінниччині" names no town and is left out.
+    pub fn explosions(&self) -> Vec<(DateTime<Utc>, String)> {
+        let Some(now) = self.posts.values().map(|p| p.time).max() else {
+            return Vec::new();
+        };
+        let mut out: Vec<(DateTime<Utc>, String)> = self
+            .events_since(DateTime::<Utc>::MIN_UTC, now)
+            .into_iter()
+            .filter_map(|e| match e.signal {
+                Signal::Explosion { place } => {
+                    let place = place.unwrap_or_else(|| CITY.to_owned());
+                    self.gazetteer
+                        .place(&place)
+                        .is_some_and(|p| !p.region)
+                        .then_some((e.time, place))
+                }
+                _ => None,
+            })
+            .collect();
+        out.sort();
+        out
+    }
+
     /// Every drone tracked over all the posts given, each in its last shape (for the map's
     /// history layer); tracks that never got past one place are left out.
     pub fn past_tracks(&self) -> Vec<PastTrack> {
@@ -2535,6 +2559,28 @@ mod tests {
             Gazetteer::from_json(include_str!("../data/places.json")),
             Model::from_json(include_str!("../data/model.json")),
         )
+    }
+
+    /// The channel's explosion posts for the map's drone list (2026-12-28: the built-in impacts
+    /// ended that morning, the evening's hits in the city were missing).
+    #[test]
+    fn explosions_from_the_posts() {
+        let mut t = tracker();
+        t.update(vec![
+            post(7040, "2026-12-28T16:14:00Z", "Вінниця почула вибух 💥"),
+            post(7041, "2026-12-28T16:20:00Z", "🛵 Реактивний Шахед на Тиврів"),
+            post(7098, "2026-12-28T20:30:00Z", "Вінниця почула 5-й вибух 💥"),
+            post(7099, "2026-12-28T20:40:00Z", "❗️ВИБУХ НА ВІННИЧЧИНІ"),
+        ]);
+        let got: Vec<(String, String)> = t
+            .explosions()
+            .into_iter()
+            .map(|(at, p)| (at.format("%H:%M").to_string(), p))
+            .collect();
+        assert_eq!(
+            got,
+            [("16:14".into(), "Вінниця".into()), ("20:30".into(), "Вінниця".into())]
+        );
     }
 
     fn post(id: u64, time: &str, text: &str) -> Post {
