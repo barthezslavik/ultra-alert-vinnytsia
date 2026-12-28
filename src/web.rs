@@ -25,7 +25,8 @@ pub struct Shared {
     pub past: Mutex<Option<Arc<Past>>>,
     /// How far getting that history is, as JSON (/progress.json): {"stage": "fetch", "p": 0..1,
     /// "oldest": …} while the channel's history is fetched, {"stage": "build"} while it is
-    /// worked through.
+    /// worked through, then {"stage": "ready", "version": n}: n goes up with every rebuild, so
+    /// the page fetches the drone list again only when it changed.
     pub progress: Mutex<String>,
 }
 

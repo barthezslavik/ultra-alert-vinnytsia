@@ -416,7 +416,19 @@ $('seek').oninput = e => { if (replay) replay.t = +e.target.value; };
 $('live').onclick = stopReplay;
 $('listbtn').onclick = () => $('list').classList.toggle('open');
 loadDrones();
-setInterval(loadDrones, 60000);
+// The app rebuilds the list seconds after each post: a small check every few seconds, the
+// list itself only when its version moved.
+let listVersion = null;
+setInterval(async () => {
+  const p = await fetch('/progress.json', { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+  if (!p || p.stage !== 'ready' || p.version === listVersion) return;
+  listVersion = p.version;
+  loadDrones();
+  if (historyLoaded && $('histbox').checked) {
+    historyLoaded = false;
+    showHistory(true);
+  }
+}, 3000);
 
 // Every past track from the channel history, drawn faintly; loaded on first check.
 let historyLoaded = false;
@@ -439,6 +451,7 @@ async function showHistory(on) {
   }
   const tracks = await r.json();
   if (!$('histbox').checked) return;
+  historyLayer.clearLayers();
   const jet = css('--drone'), slow = css('--slow');
   for (const t of tracks) {
     const when = new Date(t.start).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });

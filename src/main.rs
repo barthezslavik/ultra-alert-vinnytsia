@@ -22,6 +22,8 @@ use winit::{
 
 const CHANNEL: &str = "vinnytsiappo";
 const POLL: Duration = Duration::from_secs(5);
+/// How long after a new post the map's history is rebuilt (it was a minute: the list lagged).
+const HISTORY_SETTLE: Duration = Duration::from_secs(3);
 const REFRESH: Duration = Duration::from_millis(250);
 const STALE: Duration = Duration::from_secs(30);
 /// Below these odds of a drone being sent here the menu bar shows the odds, from them on its
@@ -1167,13 +1169,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("history not saved: {err}");
             }
         }
-        loop {
-            if let Ok(mut s) = history_state.progress.lock() {
+        for version in 1u64.. {
+            // Only the first build has nothing to show meanwhile; later ones keep the last list.
+            if version == 1
+                && let Ok(mut s) = history_state.progress.lock()
+            {
                 *s = serde_json::json!({ "stage": "build" }).to_string();
             }
+            let started = std::time::Instant::now();
             let (past, routes, passages) = past(archive.posts(), home, from_label);
+            eprintln!("history: built in {:.1}s", started.elapsed().as_secs_f64());
             if let Ok(mut p) = history_state.past.lock() {
                 *p = Some(std::sync::Arc::new(past));
+            }
+            if let Ok(mut s) = history_state.progress.lock() {
+                *s = serde_json::json!({ "stage": "ready", "version": version }).to_string();
             }
             // The live tracker flies drones on past their waypoints along these.
             if routes_proxy.send_event(UserEvent::Routes(routes, passages)).is_err() {
@@ -1187,7 +1197,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     break;
                 }
             }
-            std::thread::sleep(Duration::from_secs(60));
+            // Posts of one update come close together: one rebuild for them all, seconds after,
+            // so the map's list shows a post about as soon as the menu does.
+            std::thread::sleep(HISTORY_SETTLE);
             while let Ok(batch) = history_rx.try_recv() {
                 archive.add(batch);
             }
